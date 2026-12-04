@@ -350,6 +350,10 @@ function thumbsHtml(ids,path,editable,cap){
   return h+'</div>';
 }
 
+function autoPrint(){
+  var t0=Date.now();
+  (function wait(){ var pend=$$('.ps img').filter(function(i){ return !i.complete; }).length; if(pend&&Date.now()-t0<8000) return setTimeout(wait,300); setTimeout(function(){ window.print(); },300); })();
+}
 /* ================= Рендер: ерөнхий ================= */
 function render(){
   var app=$('#app');
@@ -362,10 +366,11 @@ function render(){
     hh+=L.map(function(s,i){ return '<div class="fvs" data-si="'+i+'" style="'+(fsel>=0&&fsel!==i?'display:none':'')+'">'+factoryView(s,BOOT.catalogs[i],false)+'</div>'; }).join('');
     app.innerHTML=hh;
     $$('.fvs').forEach(function(el){ var i=Number(el.getAttribute('data-si')); bindFactory(L[i],BOOT.catalogs[i],el); });
+    if(/[?&]p=1(&|$)/.test(location.search)&&!S.autoPrinted){ S.autoPrinted=1; autoPrint(); }
     $$('[data-fsel]').forEach(function(b){ b.onclick=function(){ S.fsel=Number(b.getAttribute('data-fsel')); render(); window.scrollTo(0,0); }; });
     return;
   }
-  if(S.mode==='factory'){ app.innerHTML=factoryView(BOOT.sheet,BOOT.catalog,true); bindFactory(BOOT.sheet,BOOT.catalog); return; }
+  if(S.mode==='factory'){ app.innerHTML=factoryView(BOOT.sheet,BOOT.catalog,true); bindFactory(BOOT.sheet,BOOT.catalog); if(/[?&]p=1(&|$)/.test(location.search)&&!S.autoPrinted){ S.autoPrinted=1; autoPrint(); } return; }
   if(S.mode==='customer'){
     if(!S.order){ S.sheets=BOOT.sheets; S.order=BOOT.sheets[0].orderNo; S.cur=0; S.submitted=S.sheets.some(function(s){ return s.data.custSubmitted; }); }
     if(S.submitted){ app.innerHTML='<div class="thanks"><div style="font-size:44px">✓</div><h1 style="margin:8px 0">Мэдээлэл хүлээн авлаа. Баярлалаа!</h1><p class="muted">Захиалга № '+esc(S.order)+'. Таны мэдээллийг борлуулалтын менежер хянаад тантай холбогдоно.</p></div>'; return; }
@@ -473,7 +478,8 @@ function editorHtml(){
     h+=(d.status?'<span class="badge '+(d.status==='done'?'ok':'')+'" style="font-size:13.5px;padding:5px 12px">'+STATUS_TXT[d.status]+(d.statusAt?' · '+esc(d.statusAt.slice(0,10)):'')+'</span><button class="btn" id="stOpen">Буцааж нээх</button>':'<button class="btn ok" id="stDone">✓ Захиалга бүрэн дууссан</button><button class="btn" id="stCancel">Захиалга цуцлагдсан</button>');
     h+='<button class="btn" id="custLink" title="Захиалагч өөрөө бөглөх линк">Захиалагчийн линк</button><button class="btn danger" id="delOrder" title="Бүх загвартай нь устгана">Захиалга устгах</button>';
     var anySent=S.sheets.some(function(x){ return x.sent; }), allSent=S.sheets.every(function(x){ return x.sent; });
-    if(anySent) h+='<button class="btn ok" id="facAll" title="Захиалгын бүх загвар нэг линкэнд">Үйлдвэрийн линк (бүх загвар)</button><button class="btn" id="facAllOpen">Харах</button>';
+    if(anySent) h+='<button class="btn ok" id="facAll" title="Захиалгын бүх загвар нэг линкэнд">Үйлдвэрийн линк (бүх загвар)</button>';
+    h+='<button class="btn pri" id="printOrder" title="Захиалгын хуудсыг хэвлэх / PDF болгох">🖨 Хэвлэх</button>';
     if(!allSent) h+='<button class="btn '+(anySent?'':'ok')+'" id="send">Үйлдвэрт илгээх</button>';
     if(s.sent) h+='<button class="btn sm" id="facLink" title="Зөвхөн энэ загвар">Энэ загварын линк</button>';
   }
@@ -910,6 +916,7 @@ function bindEditor(){
       case 'facLink': copy(factoryUrl(curSheet())); break;
       case 'facAll': copy(orderFactoryUrl(S.sheets)); break;
       case 'facAllOpen': window.open(orderFactoryUrl(S.sheets),'_blank'); break;
+      case 'printOrder': flushSave(); if(S.sheets.some(function(x){ return x.sent&&x.factoryToken; })) window.open(orderFactoryUrl(S.sheets)+'&p=1','_blank'); else { previewFactory(); setTimeout(function(){ var b=$('#pvPrint'); if(b) b.click(); },1200); } break;
       case 'facOpen': window.open(factoryUrl(curSheet()),'_blank'); break;
       case 'preview': previewFactory(); break;
       case 'send': sendFactory(); break;
