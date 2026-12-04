@@ -354,13 +354,12 @@ function render(){
   if(S.mode==='factory'&&BOOT.sheets){
     var L=BOOT.sheets, fsel=S.fsel==null?-1:S.fsel;
     if(!L.length){ app.innerHTML='<div class="err-page"><h1>Үйлдвэрт илгээсэн загвар алга</h1></div>'; return; }
-    var hh='<div class="fv no-print" style="padding-bottom:0"><div class="row" style="gap:8px"><div class="cond" style="font-size:20px;font-weight:700">Захиалга № '+esc(L[0].orderNo)+' · '+esc(L[0].data.customer||'')+'</div><span class="sp"></span><button class="btn pri" id="fvPrintAll">Хэвлэх / PDF</button></div>'+
+    var hh='<div class="fv no-print" style="padding-bottom:0"><div class="row" style="gap:8px"><div class="cond" style="font-size:20px;font-weight:700">Захиалга № '+esc(L[0].orderNo)+' · '+esc(L[0].data.customer||'')+'</div></div>'+
       '<div class="chips" style="margin-top:10px"><button class="chip '+(fsel<0?'on':'')+'" data-fsel="-1">Бүгд ('+L.length+')</button>'+L.map(function(s,i){ return '<button class="chip '+(fsel===i?'on':'')+'" data-fsel="'+i+'">'+esc(s.data.modelCode||('Загвар '+(i+1)))+' · '+total(s.data)+'ш</button>'; }).join('')+'</div></div>';
     hh+=L.map(function(s,i){ return '<div class="fvs" data-si="'+i+'" style="'+(fsel>=0&&fsel!==i?'display:none':'')+'">'+factoryView(s,BOOT.catalogs[i],false)+'</div>'; }).join('');
     app.innerHTML=hh;
     $$('.fvs').forEach(function(el){ var i=Number(el.getAttribute('data-si')); bindFactory(L[i],BOOT.catalogs[i],el); });
     $$('[data-fsel]').forEach(function(b){ b.onclick=function(){ S.fsel=Number(b.getAttribute('data-fsel')); render(); window.scrollTo(0,0); }; });
-    $('#fvPrintAll').onclick=function(){ window.print(); };
     return;
   }
   if(S.mode==='factory'){ app.innerHTML=factoryView(BOOT.sheet,BOOT.catalog,true); bindFactory(BOOT.sheet,BOOT.catalog); return; }
@@ -700,7 +699,9 @@ function secTechInfo(d){
   if(has) b+='<b>Code-оос технологийн карт бөглөгдсөн</b><p class="muted" style="margin:4px 0 8px;font-size:13px">Энэ захиалга дээр засаж болно. Засварыг загвар дээр хадгалах бол <b>Code-д хадгалах</b>, эс бөгөөс зөвхөн энэ захиалгад үлдэнэ.</p><div class="row" style="gap:6px"><button class="btn pri" id="saveTech">Code-д хадгалах</button><button class="btn" id="loadTech">Code-ийн хувилбар руу буцаах</button></div>';
   else if(c) b+='<b>'+esc(d.modelCode)+' загварт технологийн карт Code-д алга</b><p class="muted" style="margin:4px 0 8px;font-size:13px">Энд бөглөөд дараагийн таб руу шилжихэд "Загвар дээр хадгалах уу?" гэж асууна.</p><button class="btn pri" id="saveTech">Одоо Code-д хадгалах</button>';
   else b+='<b>Каталогт бүртгэлгүй загвар</b><p class="muted" style="margin:4px 0 0;font-size:13px">Технологийн карт зөвхөн энэ захиалгад хадгалагдана. Загвар дээр хадгалах бол эхлээд Code каталогт нэмээд кодыг нь оруулна уу.</p>';
-  return b+'</div>';
+  b+='</div>';
+  var on=d.techShow!==false;
+  return '<div class="panel" style="box-shadow:none;margin-bottom:14px;padding:12px"><label class="row" style="gap:10px;cursor:pointer;font-weight:600"><input type="checkbox" data-k="techShow"'+(on?' checked':'')+' style="width:20px;height:20px"> Технологийн картыг үйлдвэрийн линк дээр харуулах</label><p class="muted" style="margin:4px 0 0 30px;font-size:13px">Унтраавал үйлдвэрийн линк дээр технологийн карт (зураг, оёдлын дараалал, бэлэн хэмжээ) харагдахгүй.</p></div>'+b;
 }
 function applyTech(d,c,force){
   if(!c||!techHas(c.tech)) return;
@@ -1201,7 +1202,6 @@ function factoryView(s,c,standalone){
     '<div class="meta"><div><b>Захиалагч</b>'+esc(d.customer||'—')+'</div><div><b>Хүлээж авсан</b>'+esc(d.recvDate||'—')+'</div><div><b>Хүлээлгэн өгөх</b>'+esc(d.dueDate||'—')+'</div><div><b>Индүүний шаблон</b>'+esc(d.ironTpl||'—')+'</div><div><b>Оёдлын шаблон</b>'+esc(d.sewTpl||'—')+'</div><div><b>Халаасны шаблон</b>'+esc(d.pocketTpl||'—')+'</div><div><b>Нийт</b>'+total(d)+' ш</div></div></div></div>';
   (d.revisions||[]).slice().reverse().slice(0,5).forEach(function(r,i){ h+='<div class="rev"><b>'+(i===0?'Сүүлийн өөрчлөлт':'Өөрчлөлт')+' · '+esc(r.at)+(r.who?' · '+esc(r.who):'')+'</b><br>'+esc(r.note)+'</div>'; });
   if(d.status) h+='<div class="rev" style="background:'+(d.status==='done'?'var(--ok-soft)':'#f3e1e1')+'"><b>Энэ захиалга '+(d.status==='done'?'бүрэн дууссан':'цуцлагдсан')+'</b>'+(d.statusAt?' · '+esc(d.statusAt):'')+'</div>';
-  if(standalone) h+='<div class="fv-actions"><button class="btn" id="fvPrint">Хэвлэх</button></div>';
   if(imgs.length) h+='<div class="fv-gal">'+imgs.map(function(x,i){ return '<figure><img src="'+img(x.id,1600)+'" data-fi="'+i+'" loading="'+(i<2?'eager':'lazy')+'"><figcaption>'+esc(x.cap)+'</figcaption></figure>'; }).join('')+'</div>';
   h+='<div class="fv-grid">';
   // Размер
@@ -1226,7 +1226,8 @@ function factoryView(s,c,standalone){
   if((d.matImgs||[]).length) h+='<div class="fv-card full"><h3>Материалын код, өөдөс</h3><div class="thumbs">'+d.matImgs.map(function(id,i){ return '<div class="thumb" style="width:150px;height:150px"><img src="'+img(id,500)+'" data-mimg="'+i+'"></div>'; }).join('')+'</div></div>';
   if(d.note||d.custNote||d.salesNote) h+='<div class="fv-card full"><h3>Тэмдэглэл</h3><div style="white-space:pre-wrap;font-size:15px">'+esc([d.note,d.salesNote,d.custNote].filter(Boolean).join('\n\n'))+'</div></div>';
   if((d.people||[]).length) h+='<div class="fv-card full"><h3>Хэмжээний жагсаалт</h3><div style="overflow-x:auto"><table class="t"><tr><th>№</th><th>Овог</th><th>Нэр</th><th>Хүйс</th><th>Өндөр</th><th>Жин</th><th>Размер</th></tr>'+d.people.map(function(p,i){ return '<tr><td>'+(i+1)+'</td><td>'+esc(p.last)+'</td><td>'+esc(p.first)+'</td><td>'+esc(p.gender)+'</td><td>'+esc(p.height)+'</td><td>'+esc(p.weight)+'</td><td><b>'+esc(p.size)+'</b></td></tr>'; }).join('')+'</table></div></div>';
-  h+=techView(techOf(d,c),d);
+  var ftech=d.techShow===false?null:techOf(d,c);
+  h+=techView(ftech,d);
   h+='<div class="fv-card full muted" style="font-size:13.5px">Боловсруулсан: <b style="color:var(--ink)">'+esc(signs.made)+'</b> · Хянасан: <b style="color:var(--ink)">'+esc(signs.checked)+'</b> · Баталсан: <b style="color:var(--ink)">'+esc(signs.approved)+'</b>'+(s.sent?' · Үйлдвэрт илгээсэн: '+esc(s.sent):'')+'</div>';
   h+='</div></div>';
   h+=printSheet(s,c,imgs);
@@ -1255,7 +1256,7 @@ function printSheet(s,c,imgs){
   if(d.note||d.custNote||d.salesNote) h+='<table><tr><th>Тэмдэглэл</th></tr><tr><td style="white-space:pre-wrap">'+esc([d.note,d.salesNote,d.custNote].filter(Boolean).join('\n'))+'</td></tr></table>';
   (d.revisions||[]).forEach(function(r){ h+='<div><b>Өөрчлөлт '+esc(r.at)+':</b> '+esc(r.note)+'</div>'; });
   h+='<div class="sign">Боловсруулсан: ........................................ '+esc(signs.made)+'<br>Хянасан: ................................................ '+esc(signs.checked)+'<br>Баталсан: .............................................. '+esc(signs.approved)+'</div>';
-  h+='</div>'+techPrint(techOf(d,c),d)+'</div>';
+  h+='</div>'+techPrint(d.techShow===false?null:techOf(d,c),d)+'</div>';
   return h;
 }
 function bindFactory(s,c,root){
@@ -1264,9 +1265,10 @@ function bindFactory(s,c,root){
   $$('[data-fi]',root).forEach(function(im){ im.onclick=function(){ lightbox(imgs,Number(im.getAttribute('data-fi'))); }; });
   $$('[data-limg]',root).forEach(function(im){ im.onclick=function(){ var ids=((s.data.logo||{})[im.getAttribute('data-limg')]||{}).imgs||[]; lightbox(ids.map(function(id){return {id:id,cap:'Лого'};}),Number(im.getAttribute('data-i'))); }; });
   $$('[data-mimg]',root).forEach(function(im){ im.onclick=function(){ lightbox((s.data.matImgs||[]).map(function(id){return {id:id,cap:'Материал'};}),Number(im.getAttribute('data-mimg'))); }; });
-  var tpg=((techOf(s.data,c)||{}).pages||[]).filter(function(p){ return p&&p.id; });
+  var tpg=((s.data.techShow===false?null:techOf(s.data,c))||{}).pages||[];
+  tpg=tpg.filter(function(p){ return p&&p.id; });
   $$('[data-tvi]',root).forEach(function(im){ im.onclick=function(){ lightbox(tpg.map(function(p){ return {id:p.id,cap:p.cap}; }),Number(im.getAttribute('data-tvi'))); }; });
-  var p=$('#fvPrint',root); if(p) p.onclick=function(){ window.print(); };
+
 }
 
 function start(){
